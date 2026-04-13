@@ -13,6 +13,7 @@ import {
 } from "@opentui/core"
 import { createRoot, useKeyboard, useTerminalDimensions, type Root } from "@opentui/react"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { HunkDiffView, parsePatchFiles, type HunkDiffFile, type HunkDiffThemeName } from "hunkdiff/opentui"
 import { Store } from "../core/db"
 import { PiRpcProcess } from "../network/pi-rpc"
 import type { AppConfig, RepoRecord, SendMode, WorkspaceRecord, WorkspaceRuntimeStateRecord } from "../core/types"
@@ -164,6 +165,48 @@ function formatCommandSuggestionLine(command: string, description: string, width
   }
 
   return truncateWithEllipsis(`${lhs} — ${rhs}`, width)
+}
+
+function piductorThemeToHunkTheme(themeKey: ThemeKey): HunkDiffThemeName {
+  switch (themeKey) {
+    case "midnight":
+      return "midnight"
+    case "light":
+      return "paper"
+    case "solarized":
+      return "graphite"
+    case "forest":
+      return "ember"
+    case "high_contrast":
+      return "graphite"
+    default:
+      return "midnight"
+  }
+}
+
+function piductorDiffViewToHunkLayout(mode: DiffViewMode): "split" | "stack" {
+  return mode === "split" ? "split" : "stack"
+}
+
+function buildHunkDiffFile(diffText: string, filePath: string): HunkDiffFile | undefined {
+  if (!diffText.trim()) return undefined
+
+  try {
+    const entries = parsePatchFiles(diffText, `piductor:${filePath}`, true)
+    const metadata = entries.flatMap((e) => e.files)[0]
+    if (!metadata) return undefined
+
+    const ext = filePath.split(".").pop() ?? ""
+    return {
+      id: `piductor:${filePath}`,
+      metadata,
+      language: ext,
+      path: filePath,
+      patch: diffText,
+    }
+  } catch {
+    return undefined
+  }
 }
 
 function workspaceStatusColor(status: string, theme: UiThemeDefinition): string {
@@ -3924,6 +3967,11 @@ function PiConductorView({ app }: { app: PiConductorApp }) {
   const [loadingFrameIndex, setLoadingFrameIndex] = useState(0)
   const theme = useMemo(() => getThemeByKey(snapshot.themeKey), [snapshot.themeKey])
   const colors = theme.colors
+  const hunkTheme = useMemo(() => piductorThemeToHunkTheme(snapshot.themeKey), [snapshot.themeKey])
+  const hunkDiffFile = useMemo(
+    () => buildHunkDiffFile(snapshot.diffReviewDiff, snapshot.diffReviewTitle.split(" · ")[0] ?? "file"),
+    [snapshot.diffReviewDiff, snapshot.diffReviewTitle],
+  )
 
   const conversationSyntaxStyle = useMemo(
     () =>
@@ -6293,42 +6341,26 @@ function PiConductorView({ app }: { app: PiConductorApp }) {
               </box>
             </box>
 
-            {snapshot.diffReviewDiff.trim().length > 0 ? (
-              <diff
-                id="pc-diff-modal-view"
-                diff={snapshot.diffReviewDiff}
-                view={snapshot.diffViewMode}
-                filetype={snapshot.diffReviewFiletype}
+            <box
+              style={{
+                flexGrow: 1,
+                flexShrink: 1,
+                marginTop: 1,
+                marginBottom: 1,
+              }}
+            >
+              <HunkDiffView
+                diff={hunkDiffFile}
+                layout={piductorDiffViewToHunkLayout(snapshot.diffViewMode)}
+                width={diffModalWidth - 4}
+                theme={hunkTheme}
                 showLineNumbers
-                wrapMode="none"
-                lineNumberFg={colors.diffLineNumberFg}
-                lineNumberBg={colors.diffLineNumberBg}
-                addedBg={colors.diffAddedBg}
-                removedBg={colors.diffRemovedBg}
-                contextBg={colors.diffContextBg}
-                addedSignColor={colors.diffAddedSign}
-                removedSignColor={colors.diffRemovedSign}
-                addedLineNumberBg={colors.diffAddedLineNumberBg}
-                removedLineNumberBg={colors.diffRemovedLineNumberBg}
-                style={{
-                  flexGrow: 1,
-                  flexShrink: 1,
-                  marginTop: 1,
-                  marginBottom: 1,
-                }}
+                showHunkHeaders
+                highlight
+                scrollable
+                selectedHunkIndex={snapshot.diffHunkIndex}
               />
-            ) : (
-              <text
-                id="pc-diff-modal-empty"
-                content="No changed files to review."
-                fg={colors.textSecondary}
-                wrapMode="word"
-                style={{
-                  flexGrow: 1,
-                  marginTop: 1,
-                }}
-              />
-            )}
+            </box>
 
             <box
               id="pc-diff-modal-footer"
