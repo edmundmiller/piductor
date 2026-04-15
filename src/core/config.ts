@@ -41,13 +41,21 @@ function resolveMaybeRelative(baseDir: string, maybePath: string | undefined): s
 }
 
 function normalizeRaw(raw: RawConfig, baseDir: string): RawConfig {
-  return {
-    ...raw,
-    dataDir: resolveMaybeRelative(baseDir, raw.dataDir),
-    reposDir: resolveMaybeRelative(baseDir, raw.reposDir),
-    workspacesDir: resolveMaybeRelative(baseDir, raw.workspacesDir),
-    dbPath: resolveMaybeRelative(baseDir, raw.dbPath),
-  }
+  const normalized: RawConfig = { ...raw }
+
+  const dataDir = resolveMaybeRelative(baseDir, raw.dataDir)
+  if (dataDir !== undefined) normalized.dataDir = dataDir
+
+  const reposDir = resolveMaybeRelative(baseDir, raw.reposDir)
+  if (reposDir !== undefined) normalized.reposDir = reposDir
+
+  const workspacesDir = resolveMaybeRelative(baseDir, raw.workspacesDir)
+  if (workspacesDir !== undefined) normalized.workspacesDir = workspacesDir
+
+  const dbPath = resolveMaybeRelative(baseDir, raw.dbPath)
+  if (dbPath !== undefined) normalized.dbPath = dbPath
+
+  return normalized
 }
 
 function merge(base: AppConfig, override: RawConfig): AppConfig {
