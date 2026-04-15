@@ -1,4 +1,4 @@
-import type { AgentRecord, WorkspaceStatus } from "../core/types"
+import type { AgentBackendConfig, AgentRecord, WorkspaceStatus } from "../core/types"
 
 export type AgentReconnectAction =
   | { type: "skip" }
@@ -10,8 +10,9 @@ export function planAgentReconnect(input: {
   workspaceStatus: WorkspaceStatus | null
   agent: AgentRecord
   pidAlive: boolean
+  agentBackendType?: AgentBackendConfig["type"]
 }): AgentReconnectAction {
-  const { workspaceStatus, agent, pidAlive } = input
+  const { workspaceStatus, agent, pidAlive, agentBackendType } = input
 
   if (!workspaceStatus || workspaceStatus === "archived") {
     return {
@@ -21,6 +22,14 @@ export function planAgentReconnect(input: {
   }
 
   if (agent.status === "running" || agent.status === "starting") {
+    // ACP agents have no local PID — always reconnect
+    if (agentBackendType === "acp") {
+      return {
+        type: "restart",
+        reason: "reconnecting to ACP server",
+      }
+    }
+
     if (pidAlive) {
       return {
         type: "mark_orphaned",

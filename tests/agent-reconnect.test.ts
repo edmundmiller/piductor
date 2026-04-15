@@ -57,4 +57,27 @@ describe("planAgentReconnect", () => {
 
     expect(action.type).toBe("skip")
   })
+
+  it("always restarts ACP agents regardless of pid", () => {
+    const action = planAgentReconnect({
+      workspaceStatus: "active",
+      agent: agent({ status: "running", pid: null }),
+      pidAlive: false,
+      agentBackendType: "acp",
+    })
+
+    expect(action.type).toBe("restart")
+    expect(action.type === "restart" && action.reason).toContain("ACP")
+  })
+
+  it("still marks archived ACP agents stopped", () => {
+    const action = planAgentReconnect({
+      workspaceStatus: "archived",
+      agent: agent({ status: "running", pid: null }),
+      pidAlive: false,
+      agentBackendType: "acp",
+    })
+
+    expect(action.type).toBe("mark_stopped")
+  })
 })
