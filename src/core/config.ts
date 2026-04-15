@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import type { AppConfig } from "./types"
+import type { AgentBackendConfig, AppConfig } from "./types"
 
 type RawConfig = Partial<
-  Omit<AppConfig, "scripts"> & {
+  Omit<AppConfig, "scripts" | "agent"> & {
     scripts: AppConfig["scripts"]
+    agent: Partial<AgentBackendConfig>
   }
 >
 
@@ -22,6 +23,10 @@ const DEFAULTS = (cwd: string): AppConfig => ({
   maxLogLines: 500,
   scripts: {
     runMode: "concurrent",
+  },
+  agent: {
+    type: "pi-rpc",
+    piCommand: "pi",
   },
 })
 
@@ -46,14 +51,25 @@ function normalizeRaw(raw: RawConfig, baseDir: string): RawConfig {
 }
 
 function merge(base: AppConfig, override: RawConfig): AppConfig {
-  return {
+  const merged = {
     ...base,
     ...override,
     scripts: {
       ...base.scripts,
       ...(override.scripts ?? {}),
     },
+    agent: {
+      ...base.agent,
+      ...(override.agent ?? {}),
+    } as AgentBackendConfig,
   }
+
+  // Backward compat: if piCommand is overridden but no agent config, update agent.piCommand
+  if (override.piCommand && !override.agent) {
+    merged.agent.piCommand = override.piCommand
+  }
+
+  return merged
 }
 
 function chooseDbPath(dataDir: string): string {

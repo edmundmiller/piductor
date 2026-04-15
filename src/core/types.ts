@@ -74,6 +74,17 @@ export interface ScriptConfig {
   runMode?: "concurrent" | "nonconcurrent"
 }
 
+export interface AgentBackendConfig {
+  type: "pi-rpc" | "acp"
+
+  // Pi-specific (type === "pi-rpc")
+  piCommand?: string
+
+  // ACP-specific (type === "acp")
+  baseUrl?: string
+  agentName?: string
+}
+
 export interface AppConfig {
   dataDir: string
   reposDir: string
@@ -83,4 +94,5 @@ export interface AppConfig {
   defaultModel?: string
   maxLogLines: number
   scripts: ScriptConfig
+  agent: AgentBackendConfig
 }
