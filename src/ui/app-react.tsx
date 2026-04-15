@@ -15,7 +15,8 @@ import { createRoot, useKeyboard, useTerminalDimensions, type Root } from "@open
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { HunkDiffView, parsePatchFiles, type HunkDiffFile, type HunkDiffThemeName } from "hunkdiff/opentui"
 import { Store } from "../core/db"
-import { PiRpcProcess } from "../network/pi-rpc"
+import type { IAgentProcess } from "../agent/agent-process"
+import { createAgentProcess } from "../agent/factory"
 import type { AppConfig, RepoRecord, SendMode, WorkspaceRecord, WorkspaceRuntimeStateRecord } from "../core/types"
 import {
   addWorktreeForBranch,
@@ -485,7 +486,7 @@ export class PiConductorApp {
   private selectedWorkspaceId: number | null = null
   private sendModeState: SendModeState = { defaultMode: "prompt", byWorkspace: new Map<number, SendMode>() }
 
-  private readonly agentByWorkspace = new Map<number, PiRpcProcess>()
+  private readonly agentByWorkspace = new Map<number, IAgentProcess>()
   private readonly logsByStream = new Map<number, string[]>()
   private readonly runLogsByWorkspace = new Map<number, string[]>()
   private readonly assistantPartialByWorkspace = new Map<number, string>()
@@ -981,7 +982,7 @@ export class PiConductorApp {
     try {
       const preferredModel = this.store.getAgent(workspace.id)?.model ?? this.config.defaultModel
       const summary = await generateWorkspaceNameSummary({
-        piCommand: this.config.piCommand,
+        createAgent: (cwd, model) => createAgentProcess(this.config.agent, cwd, model),
         cwd: workspace.worktreePath,
         model: preferredModel ?? undefined,
         taskText,
@@ -2283,11 +2284,11 @@ export class PiConductorApp {
       return
     }
 
-    const agent = new PiRpcProcess({
-      piCommand: this.config.piCommand,
-      cwd: workspace.worktreePath,
+    const agent = createAgentProcess(
+      this.config.agent,
+      workspace.worktreePath,
       model,
-    })
+    )
 
     this.agentByWorkspace.set(workspaceId, agent)
     this.store.setAgentState({
@@ -2780,6 +2781,7 @@ export class PiConductorApp {
         workspaceStatus,
         agent: persisted,
         pidAlive,
+        agentBackendType: this.config.agent.type,
       })
 
       if (action.type === "skip") {
@@ -3191,7 +3193,7 @@ export class PiConductorApp {
     const current = this.store.getAgent(workspace.id)
     const currentModel = current?.model ?? this.config.defaultModel ?? null
 
-    const loadFromAgent = async (agent: PiRpcProcess) => {
+    const loadFromAgent = async (agent: IAgentProcess) => {
       const modelsRaw = await agent.getAvailableModels()
       for (const raw of modelsRaw) {
         add(toModelOption(raw))
@@ -3213,11 +3215,11 @@ export class PiConductorApp {
         // Ignore model catalog fetch failures and fall back to known model labels.
       }
     } else {
-      const probe = new PiRpcProcess({
-        piCommand: this.config.piCommand,
-        cwd: workspace.worktreePath,
-        model: currentModel ?? undefined,
-      })
+      const probe = createAgentProcess(
+        this.config.agent,
+        workspace.worktreePath,
+        currentModel ?? undefined,
+      )
 
       try {
         await probe.start()
@@ -3763,7 +3765,10 @@ export class PiConductorApp {
 
     this.statusText = statusLines.join("\n")
     this.conversationTabsText = workspace ? workspace.branch : "No workspace selected"
-    this.footerText = `repos=${this.repos.length} workspaces=${this.workspaces.length} · theme=${this.themeKey} · data=${this.config.dataDir} · pi=${this.config.piCommand}`
+    const agentLabel = this.config.agent.type === "acp"
+      ? `acp=${this.config.agent.baseUrl ?? "localhost"}/${this.config.agent.agentName ?? "default"}`
+      : `pi=${this.config.piCommand}`
+    this.footerText = `repos=${this.repos.length} workspaces=${this.workspaces.length} · theme=${this.themeKey} · data=${this.config.dataDir} · ${agentLabel}`
   }
 
   private toConversationBlocks(lines: string[]): ConversationBlock[] {

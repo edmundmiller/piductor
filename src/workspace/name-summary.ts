@@ -1,4 +1,4 @@
-import { PiRpcProcess } from "../network/pi-rpc"
+import type { IAgentProcess } from "../agent/agent-process"
 
 const DEFAULT_SUMMARY_TIMEOUT_MS = 45_000
 
@@ -117,7 +117,7 @@ export function extractAssistantTextFromMessages(messages: unknown[]): string | 
   return null
 }
 
-function waitForTurnEnd(process: PiRpcProcess, timeoutMs: number): Promise<void> {
+function waitForTurnEnd(process: IAgentProcess, timeoutMs: number): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     let settled = false
 
@@ -176,7 +176,7 @@ function waitForTurnEnd(process: PiRpcProcess, timeoutMs: number): Promise<void>
 }
 
 export async function generateWorkspaceNameSummary(params: {
-  piCommand: string
+  createAgent: (cwd: string, model?: string) => IAgentProcess
   cwd: string
   model?: string
   taskText: string
@@ -187,11 +187,7 @@ export async function generateWorkspaceNameSummary(params: {
     return null
   }
 
-  const process = new PiRpcProcess({
-    piCommand: params.piCommand,
-    cwd: params.cwd,
-    model: params.model,
-  })
+  const process = params.createAgent(params.cwd, params.model)
 
   await process.start()
 
