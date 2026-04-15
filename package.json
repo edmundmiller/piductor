@@ -48,6 +48,7 @@
   "dependencies": {
     "@opentui/core": "^0.1.86",
     "@opentui/react": "^0.1.86",
+    "acp-sdk": "^1.0.3",
     "hunkdiff": "github:modem-dev/hunk",
     "react": "^19.0.0"
   },
