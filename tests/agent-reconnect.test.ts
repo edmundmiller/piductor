@@ -70,6 +70,19 @@ describe("planAgentReconnect", () => {
     expect(action.type === "restart" && action.reason).toContain("ACP")
   })
 
+  it("uses pid-based logic for acp-stdio agents", () => {
+    // acp-stdio spawns a local process, so pid tracking applies
+    const action = planAgentReconnect({
+      workspaceStatus: "active",
+      agent: agent({ status: "running", pid: 42 }),
+      pidAlive: false,
+      agentBackendType: "acp-stdio",
+    })
+    expect(action.type).toBe("restart")
+    // Should NOT mention ACP — uses standard pid-based restart reason
+    expect(action.type === "restart" && action.reason).not.toContain("ACP")
+  })
+
   it("still marks archived ACP agents stopped", () => {
     const action = planAgentReconnect({
       workspaceStatus: "archived",

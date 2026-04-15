@@ -75,14 +75,18 @@ export interface ScriptConfig {
 }
 
 export interface AgentBackendConfig {
-  type: "pi-rpc" | "acp"
+  type: "pi-rpc" | "acp" | "acp-stdio"
 
   // Pi-specific (type === "pi-rpc")
   piCommand?: string
 
-  // ACP-specific (type === "acp")
+  // ACP HTTP-specific (type === "acp")
   baseUrl?: string
   agentName?: string
+
+  // ACP stdio-specific (type === "acp-stdio")
+  command?: string
+  args?: string[]
 }
 
 export interface AppConfig {
