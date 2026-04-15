@@ -1,0 +1,7 @@
+{
+  "agent": {
+    "type": "acp-stdio",
+    "command": "hermes",
+    "args": ["acp"]
+  }
+}

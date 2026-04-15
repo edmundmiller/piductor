@@ -24,6 +24,7 @@ Piductor is a terminal-native control plane for teams running Pi coding agents a
 - [Bun](https://bun.sh/)
 - `git`
 - `pi` CLI available on `PATH` (used in RPC mode)
+- `hermes` CLI available on `PATH` if you want to use the ACP stdio backend
 - Optional: [`gh`](https://cli.github.com/) for `/pr ...` commands
 
 ### Option 1: npm (global)
@@ -104,8 +105,12 @@ Example:
 
 ```json
 {
-  "piCommand": "pi",
   "defaultModel": "anthropic/claude-sonnet-4-20250514",
+  "agent": {
+    "type": "acp-stdio",
+    "command": "hermes",
+    "args": ["acp"]
+  },
   "scripts": {
     "setup": "bun install",
     "run": "bun run dev",
@@ -116,13 +121,21 @@ Example:
 }
 ```
 
+Backend options:
+
+- `{"agent": {"type": "pi-rpc", "piCommand": "pi"}}`
+- `{"agent": {"type": "acp", "baseUrl": "http://localhost:8000", "agentName": "default"}}`
+- `{"agent": {"type": "acp-stdio", "command": "hermes", "args": ["acp"]}}`
+
+This repo includes a project-local `piductor.json` that wires workspaces to Hermes via ACP stdio.
+
 Default local data directory: `./.piductor`.
 
 ## Architecture
 
 - `src/ui/` — OpenTUI React app shell, renderer, interaction logic
 - `src/agent/` — agent lifecycle and reconnect handling
-- `src/network/` — Pi RPC transport
+- `src/network/` — Pi RPC and ACP transports
 - `src/vcs/` — git/worktree and PR helpers
 - `src/workspace/` — workspace tree/readiness/session logic
 - `src/core/` — config, persistence, shared types
