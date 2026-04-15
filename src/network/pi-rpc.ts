@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process"
+import type { IAgentProcess, AgentEvent } from "../agent/agent-process"
 
 export interface RpcResponse {
   id?: string
@@ -26,7 +27,7 @@ type PendingRequest = {
   timer: ReturnType<typeof setTimeout>
 }
 
-export class PiRpcProcess {
+export class PiRpcProcess implements IAgentProcess {
   private readonly options: PiRpcProcessOptions
   private child: ChildProcessWithoutNullStreams | null = null
   private pending = new Map<string, PendingRequest>()
